@@ -1,0 +1,24 @@
+\begin{table}[!t]
+\centering
+\caption{Iperparametri di addestramento. Il numero di epoche \`e il massimo consentito: l'early stopping sulla F1 macro di validation interrompe prima e ripristina i pesi migliori.}
+\label{tab:hyperparams}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+ & CNN & ViT & ResNet-50 & ViT-B/16 \\
+ & (da zero) & (da zero) & (TL) & (TL) \\
+\midrule
+Inizializzazione & casuale & casuale & ImageNet-1K & ImageNet-1K \\
+Epoche (max) / patience & 40 / 8 & 40 / 8 & 15 / 4 & 15 / 4 \\
+Batch size & 64 & 64 & 64 & 48 \\
+LR testa & \num{1e-3} & \num{5e-4} & \num{1e-3} & \num{5e-4} \\
+LR backbone & -- & -- & \num{1e-4} & \num{3e-5} \\
+Weight decay & \num{5e-4} & \num{5e-2} & \num{1e-4} & \num{5e-2} \\
+Warmup (epoche) & 1 & 3 & 1 & 1 \\
+Normalizzazione input & stat. del fold & stat. del fold & ImageNet & ImageNet \\
+\midrule
+\multicolumn{5}{l}{\footnotesize Comuni: AdamW, warmup lineare + cosine decay, label smoothing 0.1, loss pesata per classe,} \\
+\multicolumn{5}{l}{\footnotesize mixed precision fp16, gradient clipping (norma 1), seed 42, GPU NVIDIA Tesla T4.} \\
+\bottomrule
+\end{tabular}}
+\end{table}

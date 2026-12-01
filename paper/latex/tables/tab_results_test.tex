@@ -1,0 +1,18 @@
+\begin{table*}[!t]
+\centering
+\caption{Risultati sul test segregato (\num{3415} immagini). Colonne 3--7: media $\pm$ deviazione standard dei modelli addestrati nei 4 fold, in percentuale. Colonne 8--10: ensemble dei 4 modelli (media delle probabilit\`a). In grassetto il valore migliore per colonna.}
+\label{tab:results_test}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc ccc}
+\toprule
+ & & \multicolumn{5}{c}{Modelli dei singoli fold (media $\pm$ dev.\ std, \%)} & \multicolumn{3}{c}{Ensemble dei fold} \\
+\cmidrule(lr){3-7}\cmidrule(lr){8-10}
+Modello & Tipo & Accuracy & Precision$_\mathrm{macro}$ & Recall$_\mathrm{macro}$ & F1$_\mathrm{macro}$ & F1$_\mathrm{weighted}$ & Acc.\ (\%) & F1$_\mathrm{macro}$ (\%) & Errori \\
+\midrule
+CNN & da zero & \pmstd{98.37}{0.24} & \pmstd{98.33}{0.24} & \pmstd{98.40}{0.26} & \pmstd{98.36}{0.26} & \pmstd{98.37}{0.24} & \num{98.62} & \num{98.66} & 47 \\
+ViT & da zero & \pmstd{95.20}{0.39} & \pmstd{94.57}{0.60} & \pmstd{95.32}{0.61} & \pmstd{94.89}{0.51} & \pmstd{95.21}{0.39} & \num{95.75} & \num{95.58} & 145 \\
+ResNet-50 & TL & \pmstd{98.92}{0.16} & \pmstd{98.94}{0.16} & \pmstd{99.12}{0.13} & \pmstd{99.03}{0.14} & \pmstd{98.92}{0.16} & \num{99.03} & \num{99.16} & 33 \\
+ViT-B/16 & TL & \bfseries \pmstd{99.08}{0.14} & \bfseries \pmstd{99.20}{0.11} & \bfseries \pmstd{99.18}{0.12} & \bfseries \pmstd{99.19}{0.12} & \bfseries \pmstd{99.08}{0.14} & \textbf{\num{99.15}} & \textbf{\num{99.26}} & 29 \\
+\bottomrule
+\end{tabular}}
+\end{table*}

@@ -1,0 +1,16 @@
+\begin{table}[!t]
+\centering
+\caption{Complessit\`a e costo di addestramento (medie sui 4 fold, GPU NVIDIA Tesla T4, mixed precision). GMAC per immagine $224{\times}224$; i valori di ResNet-50 e ViT-B/16 sono quelli nominali delle architetture.}
+\label{tab:costs}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Modello & Param.\ (M) & GMAC & Epoca migliore & Epoche eseguite & Min/fold \\
+\midrule
+CNN (da zero) & \num{3.39} & $\approx$\num{3.02} & \num{34.8} & \num{38.2} & \num{16.8} \\
+ViT (da zero) & \num{3.75} & $\approx$\num{0.85} & \num{30.8} & \num{37.0} & \num{10.5} \\
+ResNet-50 (TL) & \num{23.52} & $\approx$\num{4.1} & \num{13.0} & \num{14.8} & \num{9.1} \\
+ViT-B/16 (TL) & \num{85.80} & $\approx$\num{17.6} & \num{12.8} & \num{15.0} & \num{27.2} \\
+\bottomrule
+\end{tabular}}
+\end{table}

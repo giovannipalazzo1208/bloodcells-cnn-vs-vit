@@ -1,0 +1,40 @@
+# Dataset e dati derivati (non redistribuiti)
+PBC_dataset_normal_DIB/
+*.zip
+data/
+pbc/
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+
+# Risultati delle run (cartelle generate dal notebook)
+risultati_cv_bloodcells/
+run_*/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# LaTeX: file ausiliari
+paper/latex/*.aux
+paper/latex/*.bbl
+paper/latex/*.blg
+paper/latex/*.log
+paper/latex/*.out
+paper/latex/*.fls
+paper/latex/*.fdb_latexmk
+paper/latex/*.synctex.gz
+paper/latex/*.toc
+paper/latex/main.pdf
+
+# Sistema
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

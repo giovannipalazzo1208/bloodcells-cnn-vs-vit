@@ -1,0 +1,22 @@
+\begin{table}[!t]
+\centering
+\caption{Composizione del dataset PBC~\cite{acevedo2020dataset} prima e dopo il controllo qualit\`a e suddivisione tra pool di cross-validation e test segregato.}
+\label{tab:dataset}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Classe & Etichetta & Originali & Dopo QC & Pool CV & Test & \% \\
+\midrule
+Basofili & \texttt{basophil} & 1218 & 1212 & 970 & 242 & \num{7.1} \\
+Eosinofili & \texttt{eosinophil} & 3117 & 3110 & 2488 & 622 & \num{18.2} \\
+Eritroblasti & \texttt{erythroblast} & 1551 & 1551 & 1241 & 310 & \num{9.1} \\
+Granulociti immaturi & \texttt{immature granulocytes} & 2895 & 2892 & 2314 & 578 & \num{16.9} \\
+Linfociti & \texttt{lymphocyte} & 1214 & 1214 & 971 & 243 & \num{7.1} \\
+Monociti & \texttt{monocyte} & 1420 & 1419 & 1135 & 284 & \num{8.3} \\
+Neutrofili & \texttt{neutrophil} & 3329 & 3328 & 2662 & 666 & \num{19.5} \\
+Piastrine & \texttt{platelet} & 2348 & 2348 & 1878 & 470 & \num{13.8} \\
+\midrule
+\textbf{Totale} & & 17092 & 17074 & 13659 & 3415 & 100 \\
+\bottomrule
+\end{tabular}}
+\end{table}

@@ -1,0 +1,80 @@
+\section{Risultati e confronto tra i modelli}
+\label{sec:risultati}
+
+\subsection{Prestazioni globali}
+La Tabella~\ref{tab:results_test} riporta le prestazioni sul test segregato, la Tabella~\ref{tab:results_cv} quelle in cross-validation e la Fig.~\ref{fig:metriche} ne offre un confronto grafico. Il ViT-B/16 pre-addestrato \`e il modello migliore su tutte le metriche, con accuratezza \AccViTB\% e F1 macro \FoneViTB\%, seguito da ResNet-50 (\AccRN\% e \FoneRN\%). La differenza tra i due modelli con transfer learning (0,16 punti di accuratezza) \`e dello stesso ordine della deviazione standard tra fold: con questo protocollo i due modelli vanno considerati sostanzialmente equivalenti. La CNN addestrata da zero raggiunge \AccCNN\%, appena 0,55 punti sotto ResNet-50 pur avendo un numero di parametri sette volte inferiore, mentre il ViT addestrato da zero si ferma a \AccViTs\%, con un divario di quasi 3,2 punti rispetto alla CNN di dimensione comparabile.
+
+\input{tables/tab_results_test}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_metrics_comparison.pdf}
+\caption{Metriche sul test segregato: le barre indicano la media sui 4 fold, le barre d'errore la deviazione standard; i rombi indicano l'ensemble dei fold.}
+\label{fig:metriche}
+\end{figure}
+
+\input{tables/tab_results_cv}
+
+Tre osservazioni completano il quadro.
+\begin{itemize}
+  \item \emph{Coerenza tra validation e test.} Le metriche di cross-validation e quelle sul test segregato differiscono al pi\`u di 0,17 punti (ad esempio, \AccValCNN\% contro \AccCNN\% per la CNN): l'early stopping sulla validation non ha prodotto una selezione ottimistica, e la stima di cross-validation \`e affidabile.
+  \item \emph{Stabilit\`a.} I modelli con transfer learning hanno deviazioni standard tra fold pi\`u basse (0,14--0,16 punti di accuratezza) rispetto ai modelli da zero (0,24 per la CNN e 0,39 per il ViT): partire da pesi pre-addestrati rende il risultato meno dipendente dalla specifica porzione di dati di training.
+  \item \emph{Ensemble.} La media delle probabilit\`a dei 4 modelli di fold migliora sempre l'accuratezza, con un guadagno tanto maggiore quanto pi\`u il modello \`e debole e variabile: +0,55 punti per il ViT da zero, +0,25 per la CNN, +0,11 per ResNet-50 e +0,07 per ViT-B/16, che con l'ensemble commette solo \ErrViTB{} errori su \num{3415} immagini (\EnsAccViTB\%).
+\end{itemize}
+
+\subsection{Prestazioni per classe}
+Le Tabelle~\ref{tab:per_class_f1} e~\ref{tab:per_class_pr} riportano F1, precision e recall per classe. Eosinofili e piastrine sono le classi pi\`u facili per tutti i modelli (F1 $\geq$ 99\%): le granulazioni eosinofile e la morfologia delle piastrine, molto pi\`u piccole delle altre cellule, sono caratteri distintivi netti. I \emph{granulociti immaturi} sono la classe pi\`u difficile per tutti e quattro i modelli (F1 tra l'89,55\% del ViT da zero e il 97,68\% di ViT-B/16), seguiti dai neutrofili. Il ViT da zero mostra inoltre difficolt\`a marcate su monociti (F1 90,93\%) e basofili (93,52\%, con precision del 90,45\%), mentre la CNN da zero ha la precision pi\`u bassa sui monociti (95,77\%), con alcuni linfociti e granulociti immaturi classificati come monociti.
+
+\input{tables/tab_per_class_f1}
+\input{tables/tab_per_class_pr}
+
+\iffigextra
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.95\columnwidth]{fig_f1_per_class.pdf}
+\caption{F1-score per classe sul test segregato (media sui 4 fold).}
+\label{fig:f1_classi}
+\end{figure}
+\fi
+
+\subsection{Analisi degli errori}
+Le matrici di confusione dell'ensemble sul test (Fig.~\ref{fig:cm}) mostrano che gli errori non sono distribuiti in modo uniforme ma si concentrano attorno ai granulociti immaturi. Le confusioni che coinvolgono questa classe, come classe reale o come classe predetta, sono 33 dei 47 errori della CNN (70\%), 110 dei 145 del ViT da zero (76\%), 31 dei 33 di ResNet-50 (94\%) e 25 dei 29 di ViT-B/16 (86\%). La coppia pi\`u frequente \`e granulociti immaturi--neutrofili, in entrambe le direzioni: 25 errori per la CNN, 22 per ResNet-50 e 18 per ViT-B/16. Il ViT da zero confonde i granulociti immaturi anche con monociti (28 casi) e basofili (13 casi).
+
+Questo comportamento ha una spiegazione biologica. La classe dei granulociti immaturi raggruppa promielociti, mielociti e metamielociti~\cite{acevedo2020dataset}, che rappresentano stadi successivi della maturazione granulocitaria: il metamielocita, con il nucleo reniforme, \`e morfologicamente molto vicino al neutrofilo a banda e quindi al neutrofilo maturo. Il confine tra le due classi \`e un continuum, in cui anche la classificazione degli esperti \`e soggetta a variabilit\`a, ed \`e plausibile che una parte degli errori residui dei modelli migliori corrisponda a casi intrinsecamente ambigui o a rumore nelle etichette. Gli errori del ViT da zero sono invece pi\`u diffusi e riguardano anche classi morfologicamente distinte, come linfociti, eritroblasti e piastrine, segno di rappresentazioni meno discriminative.
+
+\begin{figure*}[!t]
+\centering
+\subfloat[CNN (da zero)]{\includegraphics[width=0.45\textwidth]{fig_cm_cnn.png}}\hfil
+\subfloat[ViT (da zero)]{\includegraphics[width=0.45\textwidth]{fig_cm_vit.png}}\\
+\subfloat[ResNet-50 (TL)]{\includegraphics[width=0.45\textwidth]{fig_cm_resnet50.png}}\hfil
+\subfloat[ViT-B/16 (TL)]{\includegraphics[width=0.45\textwidth]{fig_cm_vitb16.png}}
+\caption{Matrici di confusione dell'ensemble dei fold sul test segregato (\num{3415} immagini). Righe: classe reale; colonne: classe predetta.}
+\label{fig:cm}
+\end{figure*}
+
+\subsection{Dinamica dell'addestramento}
+Le curve di loss per fold (Fig.~\ref{fig:loss_folds}) e le curve medie (Fig.~\ref{fig:loss_mean}) mostrano due regimi distinti. I modelli con transfer learning raggiungono una validation loss vicina al minimo gi\`a dopo una o due epoche e poi migliorano solo marginalmente. I modelli da zero convergono pi\`u lentamente: la CNN raggiunge una validation loss di circa 0,14, il ViT si stabilizza attorno a 0,22, con oscillazioni pi\`u ampie nelle prime epoche, quando il learning rate \`e pi\`u alto. In nessun caso la validation loss risale in modo sistematico, quindi non si osserva overfitting marcato. La training loss \`e sempre superiore alla validation loss: \`e un effetto atteso, perch\'e \`e calcolata su immagini con augmentation e con dropout attivo, e il label smoothing le impedisce di scendere sotto circa 0,5.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_loss_folds.png}
+\caption{Curve di loss di training (tratteggiate) e validation (continue) per ciascun fold; le linee verticali indicano l'epoca migliore, i cui pesi sono ripristinati dall'early stopping.}
+\label{fig:loss_folds}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_loss_mean.png}
+\caption{Validation loss (sinistra) e training loss (destra) medie sui fold; le bande indicano $\pm$ una deviazione standard. Le curve dei modelli con transfer learning si fermano a 15 epoche.}
+\label{fig:loss_mean}
+\end{figure*}
+
+\subsection{Costo computazionale}
+La Tabella~\ref{tab:costs} riassunge complessit\`a e tempi di addestramento\iffigextra, e la Fig.~\ref{fig:params}\ mette in relazione numero di parametri e F1 macro\fi. Il miglioramento portato dai modelli pre-addestrati ha un costo rilevante: ResNet-50 ha sette volte i parametri della CNN da zero e ViT-B/16 venticinque volte, con un costo per immagine rispettivamente di circa 4,1 e 17,6~GMAC contro 3,0. ViT-B/16 richiede inoltre circa tre volte il tempo di addestramento di ResNet-50 (27,2 contro 9,1 minuti per fold) per un guadagno di 0,16 punti di accuratezza. Se le risorse di calcolo sono limitate, per esempio per l'esecuzione su hardware embedded, la CNN da zero offre un compromesso molto favorevole, mentre ResNet-50 \`e la scelta pi\`u efficiente tra i modelli pre-addestrati.
+
+\input{tables/tab_costs}
+
+\subsection{Discussione}
+I risultati permettono di separare l'effetto dell'architettura da quello dell'inizializzazione. A parit\`a di inizializzazione casuale e di numero di parametri, la CNN supera nettamente il ViT (98,37\% contro 95,20\%): con circa \num{10000} immagini di training, i bias induttivi delle convoluzioni, cio\`e localit\`a, condivisione dei pesi ed equivarianza alla traslazione, sono un vantaggio decisivo. Il ViT deve imparare dai dati relazioni spaziali che la CNN possiede per costruzione, in accordo con quanto osservato da Dosovitskiy \emph{et al.}~\cite{dosovitskiy2021vit} e, in ambito medico, nel benchmark MedMNIST+~\cite{doerrich2025medmnistplus}. Con il pre-addestramento il quadro si inverte: il ViT-B/16 recupera quasi 3,9 punti e diventa il modello migliore, mentre per l'architettura convoluzionale il guadagno del transfer learning \`e molto pi\`u contenuto (0,55 punti tra CNN da zero e ResNet-50). Il transfer learning \`e quindi indispensabile per i Transformer e utile ma non essenziale per le CNN.
+
+\paragraph*{Limiti} Lo studio presenta alcuni limiti. Il dataset proviene da un solo centro e da un solo analizzatore, con uno specifico protocollo di colorazione, e contiene solo cellule normali: la generalizzazione ad altri laboratori e a cellule patologiche non \`e stata verificata. Gli iperparametri sono stati fissati a priori e non ottimizzati sistematicamente; in particolare la CNN da zero ha raggiunto il limite di epoche in tre fold su quattro. Non \`e stato eseguito uno studio di ablazione per quantificare il contributo di ciascun passo del preprocessing. Infine, con 4 fold la stima della variabilit\`a \`e necessariamente approssimativa, e le differenze tra i due modelli migliori andrebbero confermate con test statistici appaiati.

@@ -1,0 +1,21 @@
+\begin{table}[!t]
+\centering
+\caption{Topologia della CNN addestrata da zero. Ogni blocco contiene due convoluzioni $3{\times}3$ (stride 1, padding 1, senza bias), ciascuna seguita da Batch Normalization e ReLU, poi max pooling $2{\times}2$ e Dropout2d ($p=0.1$). MAC = moltiplicazioni-accumulazioni per immagine; RF = campo recettivo in pixel all'uscita del blocco.}
+\label{tab:cnn_layers}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lllrrr}
+\toprule
+Stadio & Ingresso & Uscita & Parametri & GMAC & RF (px) \\
+\midrule
+Blocco 1 & $224{\times}224{\times}3$ & $112{\times}112{\times}32$ & \num{10208} & \num{0.506} & 6 \\
+Blocco 2 & $112{\times}112{\times}32$ & $56{\times}56{\times}64$ & \num{55552} & \num{0.694} & 16 \\
+Blocco 3 & $56{\times}56{\times}64$ & $28{\times}28{\times}128$ & \num{221696} & \num{0.694} & 36 \\
+Blocco 4 & $28{\times}28{\times}128$ & $14{\times}14{\times}256$ & \num{885760} & \num{0.694} & 76 \\
+Blocco 5 & $14{\times}14{\times}256$ & $7{\times}7{\times}384$ & \num{2213376} & \num{0.434} & 156 \\
+GAP & $7{\times}7{\times}384$ & $384$ & 0 & -- & -- \\
+Dropout + Linear & $384$ & $8$ & \num{3080} & \num{0.000} & -- \\
+\midrule
+\textbf{Totale} & & & \textbf{\num{3389672}} & \textbf{\num{3.02}} & \\
+\bottomrule
+\end{tabular}}
+\end{table}

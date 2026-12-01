@@ -1,0 +1,95 @@
+% =====================================================================
+%  Classificazione delle cellule del sangue periferico: CNN vs ViT
+%  ---------------------------------------------------------------
+%  Compilazione:  pdflatex main -> bibtex main -> pdflatex main x2
+%                 (oppure: latexmk -pdf main.tex, o carica la cartella su Overleaf)
+%
+%  OPZIONI MODIFICABILI (cerca "OPZIONE"):
+%   - formato: conference (2 colonne IEEE) / journal / onecolumn
+%   - titolo, autori, affiliazioni
+%   - separatore decimale (virgola o punto)
+%   - figure facoltative (on/off)
+%  I numeri delle tabelle sono generati da make_tables.py a partire dagli
+%  output del notebook: se rilanci gli esperimenti, rigenera le tabelle.
+% =====================================================================
+
+% OPZIONE formato: [conference] | [journal] | [onecolumn,journal] | [draftclsnofoot,onecolumn]
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+% OPZIONE separatore decimale: {,} per l'italiano, {.} per l'inglese
+\sisetup{output-decimal-marker={,}, group-separator={.}, group-minimum-digits=4,
+         mode=text, reset-text-series=false, text-series-to-math=true}
+% media +- deviazione standard (usata in tutte le tabelle)
+\newcommand{\pmstd}[2]{\num{#1}\,\textpm\,\num{#2}}
+
+% OPZIONE figure facoltative: \figextratrue per includerle, \figextrafalse per escluderle
+\newif\iffigextra \figextratrue
+
+\input{macros_risultati}
+
+% intestazione delle parole chiave in italiano
+\renewcommand{\IEEEkeywordsname}{Parole chiave}
+
+% OPZIONE titolo e autori
+\newcommand{\titolo}{Classificazione delle cellule del sangue:\\ confronto e validazione di 2 CNN e 2 ViT su dataset BloodMNIST}
+
+\begin{document}
+
+\title{\titolo}
+
+\author{%
+\IEEEauthorblockN{Giovanni Palazzo, Aaron Galetta}
+\IEEEauthorblockA{Dipartimento di Scienze Biomediche, Metaboliche e Neuroscienze,
+\\Universit\`a di Modena e Reggio Emilia, Modena, Italia\\
+Email: giovanni.palazzo1208@gmail.com, aarongaletta@gmail.com}
+}
+
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_introduzione}
+\input{sections/02_materiali_metodi}
+\input{sections/03_cnn}
+\input{sections/04_vit}
+\input{sections/05_transfer_learning}
+\input{sections/06_risultati}
+\input{sections/07_conclusioni}
+
+% stampa tutte le figure ancora in sospeso prima della bibliografia,
+% cosi' la bibliografia resta in fondo al documento
+\clearpage
+
+% figura del costo computazionale: messa qui (dopo il \clearpage) cosi' finisce
+% in cima alla pagina della bibliografia invece di occupare da sola una pagina
+\iffigextra
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{fig_params_vs_f1.pdf}
+\caption{F1 macro sul test (media $\pm$ deviazione standard sui fold) in funzione del numero di parametri, in scala logaritmica.}
+\label{fig:params}
+\end{figure}
+\fi
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

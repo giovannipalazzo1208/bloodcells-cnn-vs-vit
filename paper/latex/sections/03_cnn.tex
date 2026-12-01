@@ -1,0 +1,40 @@
+\section{CNN addestrata da zero}
+\label{sec:cnn}
+
+\subsection{Architettura e topologia}
+La prima rete \`e una CNN progettata appositamente per questo problema e addestrata da zero, cio\`e partendo da pesi casuali. La topologia è costituita da una sequenza di cinque blocchi convoluzionali identici nella struttura, ciascuno dei quali dimezza la risoluzione spaziale e aumenta il numero di canali, seguita da un classificatore molto leggero (Fig.~\ref{fig:cnn_arch} e Tabella~\ref{tab:cnn_layers}).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_cnn_architecture.pdf}
+\caption{Architettura della CNN addestrata da zero. I parallelepipedi rappresentano i tensori di attivazione (altezza${\times}$larghezza${\times}$canali); il simbolo \emph{encoder} indica un blocco convoluzionale, con kernel size $k_s$, dimensione del max pooling $m_p$ e numero di filtri $f$. La testa di classificazione comprende global average pooling (G), dropout e strato lineare.}
+\label{fig:cnn_arch}
+\end{figure*}
+
+Ogni blocco $b$ ($b=1,\dots,5$) applica la sequenza
+\begin{multline}
+  \mathrm{Conv}_{3\times3} \rightarrow \mathrm{BN} \rightarrow \mathrm{ReLU} \rightarrow
+  \mathrm{Conv}_{3\times3} \rightarrow \mathrm{BN} \\ \rightarrow \mathrm{ReLU} \rightarrow
+  \mathrm{MaxPool}_{2\times2} \rightarrow \mathrm{Dropout2d}_{0.1}.
+\end{multline}
+Le convoluzioni hanno kernel $3{\times}3$, stride 1 e padding 1, quindi preservano la risoluzione; il numero di filtri \`e $f_b \in \{32, 64, 128, 256, 384\}$. Il bias delle convoluzioni \`e omesso perch\'e ridondante con lo spostamento appreso dalla Batch Normalization. Il max pooling $2{\times}2$ con stride 2 dimezza altezza e larghezza, cos\`i che la mappa di attivazione passa da $224{\times}224{\times}3$ a $7{\times}7{\times}384$ dopo il quinto blocco.
+
+\paragraph*{Batch Normalization} Dopo ogni convoluzione, la Batch Normalization normalizza ciascun canale con media $\mu_\mathcal{B}$ e varianza $\sigma^2_\mathcal{B}$ calcolate sul mini-batch, e poi applica una trasformazione affine con parametri appresi $\gamma$ e $\beta$:
+\begin{equation}
+  \hat{x} = \frac{x-\mu_\mathcal{B}}{\sqrt{\sigma^2_\mathcal{B}+\epsilon}}, \qquad y = \gamma\,\hat{x} + \beta.
+\end{equation}
+In inferenza si usano invece medie mobili delle statistiche accumulate durante il training. La BN stabilizza la distribuzione degli ingressi di ogni strato, consente learning rate pi\`u alti e ha un leggero effetto regolarizzante; in una rete con dieci convoluzioni addestrata da zero \`e determinante per la convergenza.
+
+\paragraph*{Scelte di progetto} L'uso di coppie di convoluzioni $3{\times}3$ al posto di un singolo kernel pi\`u grande offre lo stesso campo recettivo con meno parametri e una non linearit\`a in pi\`u. Il campo recettivo cresce da 6 pixel dopo il primo blocco a 156 pixel dopo il quinto (Tabella~\ref{tab:cnn_layers}), circa il 70\% del lato dell'immagine: le feature finali possono quindi integrare l'intera cellula, compresi rapporto nucleo/citoplasma e forma del nucleo, mentre i primi stadi si concentrano su dettagli locali come granulazioni e struttura della cromatina. Il numero di canali cresce fino a 384 per compensare la perdita di risoluzione spaziale.
+
+\paragraph*{Testa di classificazione} Al posto dei grandi strati completamente connessi tipici delle prime CNN, la testa usa un \emph{global average pooling} (GAP), che riduce ogni canale della mappa $7{\times}7{\times}384$ alla sua media, producendo un vettore di 384 elementi. Seguono un dropout con $p=0{,}3$ e uno strato lineare $384 \rightarrow 8$ con softmax. La testa contiene solo \num{3080} parametri: il GAP rende la rete meno incline all'overfitting e invariante alla posizione della cellula nell'immagine.
+
+\paragraph*{Regolarizzazione} Oltre a BN, dropout e weight decay, ogni blocco termina con un \emph{spatial dropout} (Dropout2d, $p=0{,}1$) che azzera interi canali invece di singole attivazioni, una scelta pi\`u efficace per feature map spazialmente correlate.
+
+\input{tables/tab_cnn_layers}
+
+\subsection{Complessit\`a}
+La rete conta \num{3389672} parametri, di cui il 65\% nel quinto blocco, e richiede circa \num{3.02} GMAC per immagine. Il costo computazionale \`e distribuito in modo uniforme tra i blocchi 2--4 (circa \num{0.69} GMAC ciascuno), perch\'e il dimezzamento della risoluzione compensa il raddoppio dei canali. Le convoluzioni sono inizializzate con lo schema predefinito di PyTorch (Kaiming uniforme).
+
+\subsection{Addestramento}
+La CNN \`e addestrata per un massimo di 40 epoche con patience 8, batch 64, learning rate massimo $10^{-3}$ e weight decay $5{\cdot}10^{-4}$ (Tabella~\ref{tab:hyperparams}). L'epoca migliore \`e stata in media la 34,8 (40, 25, 36 e 38 nei quattro fold) e in tre fold su quattro il training ha raggiunto il numero massimo di epoche: la rete stava ancora migliorando lentamente, segno che un budget di epoche maggiore potrebbe portare un ulteriore piccolo guadagno.

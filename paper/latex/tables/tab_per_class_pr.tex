@@ -1,0 +1,21 @@
+\begin{table*}[!t]
+\centering
+\caption{Precision (P) e recall (R) per classe sul test segregato, media sui 4 fold (\%). Le deviazioni standard sono riportate nel notebook.}
+\label{tab:per_class_pr}
+\begin{tabular}{l cc cc cc cc}
+\toprule
+ & \multicolumn{2}{c}{CNN (da zero)} & \multicolumn{2}{c}{ViT (da zero)} & \multicolumn{2}{c}{ResNet-50 (TL)} & \multicolumn{2}{c}{ViT-B/16 (TL)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Classe & P & R & P & R & P & R & P & R \\
+\midrule
+Basofili & \num{98.36} & \num{99.07} & \num{90.45} & \num{96.90} & \num{98.08} & \num{100.00} & \num{99.49} & \num{100.00} \\
+Eosinofili & \num{99.80} & \num{100.00} & \num{99.68} & \num{99.60} & \num{100.00} & \num{99.96} & \num{99.92} & \num{100.00} \\
+Eritroblasti & \num{99.11} & \num{98.23} & \num{97.67} & \num{94.19} & \num{99.28} & \num{99.52} & \num{99.04} & \num{99.52} \\
+Granulociti immaturi & \num{96.99} & \num{96.15} & \num{90.78} & \num{88.41} & \num{97.32} & \num{97.06} & \num{97.92} & \num{97.45} \\
+Linfociti & \num{98.97} & \num{97.33} & \num{94.02} & \num{96.30} & \num{99.69} & \num{99.18} & \num{100.00} & \num{98.97} \\
+Monociti & \num{95.77} & \num{99.21} & \num{88.12} & \num{94.01} & \num{98.70} & \num{99.56} & \num{99.21} & \num{99.12} \\
+Neutrofili & \num{97.79} & \num{97.97} & \num{96.34} & \num{94.56} & \num{98.60} & \num{97.90} & \num{98.36} & \num{98.61} \\
+Piastrine & \num{99.84} & \num{99.26} & \num{99.46} & \num{98.56} & \num{99.84} & \num{99.79} & \num{99.68} & \num{99.79} \\
+\bottomrule
+\end{tabular}
+\end{table*}

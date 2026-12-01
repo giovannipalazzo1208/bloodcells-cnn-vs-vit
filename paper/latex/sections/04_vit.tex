@@ -1,0 +1,41 @@
+\section{Vision Transformer addestrato da zero}
+\label{sec:vit}
+
+\subsection{Architettura e topologia}
+Il secondo modello \`e un Vision Transformer~\cite{dosovitskiy2021vit} di piccole dimensioni, scelto in modo da avere un numero di parametri paragonabile a quello della CNN (3,7 contro 3,4 milioni) e addestrato da zero. La topologia \`e illustrata in Fig.~\ref{fig:vit_arch} e riassunta in Tabella~\ref{tab:vit_layers}.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_vit_architecture.pdf}
+\caption{Architettura del ViT addestrato da zero: patch embedding $16{\times}16$, sequenza di 196 token pi\`u il token \texttt{[CLS]} con positional embedding, 8 strati di encoder Transformer pre-norm e classificazione sul token \texttt{[CLS]}. Le matrici rappresentano sequenze di token (n.\ token${\times}$dimensione dell'embedding).}
+\label{fig:vit_arch}
+\end{figure*}
+
+\paragraph*{Patch embedding} L'immagine $\mathbf{x}\in\mathbb{R}^{224\times224\times3}$ \`e suddivisa in $N=(224/16)^2=196$ patch non sovrapposte di $P{\times}P=16{\times}16$ pixel. Ogni patch, appiattita in un vettore di $16\cdot16\cdot3=768$ valori, \`e proiettata linearmente in uno spazio di dimensione $D=192$. In pratica la proiezione \`e implementata come una convoluzione con kernel $16{\times}16$, stride 16 e 192 filtri, matematicamente equivalente a \textit{ritaglia, appiattisci e moltiplica per una matrice di pesi}. Il ``tokenizer'' del ViT \`e quindi un'operazione lineare appresa, senza vocabolario: i token sono vettori continui.
+
+\paragraph*{Token di classe e posizione} Alla sequenza si antepone un token apprendibile $\mathbf{x}_{\mathrm{cls}}$, e a ogni posizione si somma un \emph{positional embedding} appreso $\mathbf{E}_{\mathrm{pos}}\in\mathbb{R}^{197\times D}$, senza il quale l'encoder, invariante alle permutazioni, non avrebbe informazione sulla posizione delle patch:
+\begin{equation}
+  \mathbf{z}_0 = \left[\mathbf{x}_{\mathrm{cls}};\, \mathbf{x}_p^1\mathbf{E};\, \dots;\, \mathbf{x}_p^{N}\mathbf{E}\right] + \mathbf{E}_{\mathrm{pos}},
+\end{equation}
+con $\mathbf{E}\in\mathbb{R}^{768\times D}$ matrice di proiezione delle patch. Token di classe e positional embedding sono inizializzati con una distribuzione normale troncata ($\sigma=0{,}02$), cos\`i come gli strati lineari.
+
+\paragraph*{Encoder Transformer} La sequenza attraversa $L=8$ strati di encoder in configurazione \emph{pre-norm}, in cui la Layer Normalization precede ciascun sotto-blocco. Rispetto alla configurazione \emph{post-norm} del Transformer originale~\cite{vaswani2017attention}, in cui la normalizzazione segue la connessione residua, questa variante rende l'addestramento pi\`u stabile:
+\begin{align}
+  \mathbf{z}'_{\ell} &= \mathrm{MHSA}\big(\mathrm{LN}(\mathbf{z}_{\ell-1})\big) + \mathbf{z}_{\ell-1}, \\
+  \mathbf{z}_{\ell} &= \mathrm{MLP}\big(\mathrm{LN}(\mathbf{z}'_{\ell})\big) + \mathbf{z}'_{\ell}, \qquad \ell = 1,\dots,L.
+\end{align}
+La \emph{multi-head self-attention} (MHSA) usa $h=6$ teste di dimensione $d_h = D/h = 32$. Per ciascuna testa, query, key e value sono proiezioni lineari dei token, $\mathbf{Q}=\mathbf{z}\mathbf{W}_Q$, $\mathbf{K}=\mathbf{z}\mathbf{W}_K$, $\mathbf{V}=\mathbf{z}\mathbf{W}_V$, e
+\begin{equation}
+  \mathrm{Attention}(\mathbf{Q},\mathbf{K},\mathbf{V}) = \mathrm{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_h}}\right)\mathbf{V}.
+\end{equation}
+Le uscite delle teste sono concatenate e riproiettate in dimensione $D$. Ogni token pu\`o cos\`i combinare informazione da tutte le altre patch fin dal primo strato: il campo recettivo \`e globale, al contrario della CNN in cui cresce gradualmente. Il blocco MLP \`e composto da due strati lineari $192\rightarrow768\rightarrow192$ con attivazione GELU. Dropout con $p=0{,}1$ \`e applicato agli embedding in ingresso, ai pesi di attenzione e all'MLP.
+
+\paragraph*{Testa di classificazione} Dopo l'ultimo strato e una Layer Normalization finale, si estrae lo stato del token \texttt{[CLS]}, $\mathbf{z}_L^0\in\mathbb{R}^{192}$, che riassume l'intera immagine, e lo si proietta sulle 8 classi con uno strato lineare.
+
+\input{tables/tab_vit_layers}
+
+\subsection{Complessit\`a e bias induttivo}
+Il modello conta \num{3746504} parametri, il 95\% dei quali negli 8 strati di encoder, e richiede circa \num{0.85} GMAC per immagine: meno di un terzo della CNN, perch\'e opera su soli 197 token. Rispetto a una CNN, per\`o, il ViT incorpora molte meno assunzioni a priori sulla struttura delle immagini: localit\`a ed equivarianza alla traslazione sono presenti solo nella suddivisione in patch, mentre l'attenzione globale deve apprendere dai dati le relazioni spaziali. \`E noto che, per questo motivo, i ViT addestrati da zero su dataset di dimensione media restano sotto CNN di dimensione comparabile, e che il divario si colma con il pre-addestramento su larga scala o con strategie di addestramento e regolarizzazione dedicate~\cite{dosovitskiy2021vit,touvron2021deit}. Con circa \num{10000} immagini di training per fold, il nostro scenario \`e proprio quello in cui questo limite \`e pi\`u evidente.
+
+\subsection{Addestramento}
+Il ViT \`e addestrato con gli stessi limiti della CNN (40 epoche, patience 8, batch 64), ma con learning rate massimo $5{\cdot}10^{-4}$, 3 epoche di warmup e un weight decay pi\`u forte ($5{\cdot}10^{-2}$), impostazioni tipiche dei Transformer. L'epoca migliore \`e stata in media la 30,8 (35, 36, 24 e 28), e in due fold l'early stopping ha interrotto il training prima del limite.

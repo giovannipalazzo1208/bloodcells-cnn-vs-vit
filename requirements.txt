@@ -1,0 +1,12 @@
+# Versioni usate negli esperimenti (Colab, GPU T4): torch 2.14.1, torchvision 0.29.1, OpenCV 4.14.0
+torch>=2.1
+torchvision>=0.16
+numpy
+pandas
+matplotlib
+seaborn
+opencv-python-headless
+scikit-learn
+tqdm
+Pillow
+jupyterlab

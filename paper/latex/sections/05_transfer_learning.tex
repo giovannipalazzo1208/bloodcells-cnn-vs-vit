@@ -1,0 +1,19 @@
+\section{Transfer learning}
+\label{sec:tl}
+
+\subsection{Motivazione}
+Il transfer learning riutilizza una rete pre-addestrata su un grande dataset sorgente, tipicamente ImageNet-1K (circa 1,28 milioni di immagini in \num{1000} classi)~\cite{deng2009imagenet}, come punto di partenza per il problema di interesse. I primi strati di una rete addestrata su immagini naturali imparano rilevatori di bordi, colori e tessiture abbastanza generici da essere utili anche in microscopia, mentre gli strati profondi vengono adattati al nuovo dominio durante il fine-tuning. Per il ViT il pre-addestramento \`e particolarmente rilevante, perch\'e compensa l'assenza di bias induttivi convoluzionali~\cite{dosovitskiy2021vit}.
+
+\subsection{Modelli}
+Abbiamo selezionato un rappresentante per ciascuna famiglia architetturale, con i pesi ufficiali della libreria torchvision:
+\begin{itemize}
+  \item \textbf{ResNet-50}~\cite{he2016resnet}, CNN residuale a 50 strati organizzata in quattro stadi di blocchi \emph{bottleneck} ($1{\times}1 \rightarrow 3{\times}3 \rightarrow 1{\times}1$) con connessioni residue, Batch Normalization e global average pooling finale su 2048 canali. Usiamo i pesi \texttt{IMAGENET1K\_V2}. Il modello conta \num{23524424} parametri con la nuova testa e richiede circa 4,1~GMAC per immagine.
+  \item \textbf{ViT-B/16}~\cite{dosovitskiy2021vit}, Vision Transformer \emph{Base} con patch $16{\times}16$, dimensione dell'embedding $D=768$, 12 strati di encoder pre-norm con 12 teste di attenzione e MLP di dimensione \num{3072}. Usiamo i pesi \texttt{IMAGENET1K\_V1}. Il modello conta \num{85804808} parametri con la nuova testa e richiede circa 17,6~GMAC per immagine. La struttura \`e la stessa del ViT da zero della Sezione~\ref{sec:vit}, ma con larghezza e profondit\`a molto maggiori.
+\end{itemize}
+
+\subsection{Strategia di fine-tuning}
+In entrambi i modelli la testa di classificazione originale a \num{1000} classi \`e sostituita da uno strato lineare a 8 uscite inizializzato casualmente (\texttt{fc} $2048\rightarrow8$ per ResNet-50, \texttt{heads.head} $768\rightarrow8$ per ViT-B/16). Adottiamo un \emph{fine-tuning completo}: tutti i pesi sono aggiornati, non solo la testa. Per non distruggere le rappresentazioni pre-addestrate, usiamo per\`o learning rate differenziati (\emph{discriminative learning rate}): uno basso per il backbone ($10^{-4}$ per ResNet-50, $3{\cdot}10^{-5}$ per ViT-B/16) e uno pi\`u alto per la testa nuova ($10^{-3}$ e $5{\cdot}10^{-4}$). Entrambi i gruppi di parametri seguono lo schema di warmup e decadimento a coseno dell'Eq.~\eqref{eq:lr}, con un'epoca di warmup.
+
+Gli ingressi sono standardizzati con media e deviazione standard di ImageNet, come in pre-addestramento, e la risoluzione $224{\times}224$ coincide con quella nativa dei pesi. Rispetto ai modelli da zero, partendo da una buona inizializzazione i modelli convergono molto pi\`u rapidamente: il numero massimo di epoche \`e ridotto a 15 e la patience a 4. Per ViT-B/16 il batch \`e ridotto a 48 per rispettare la memoria della GPU. Restano invariati preprocessing, augmentation, loss pesata con label smoothing, early stopping sulla F1 macro e protocollo di valutazione (Sezione~\ref{sec:metodi}), cos\`i che l'unica differenza rispetto ai modelli da zero sia l'architettura e la sua inizializzazione.
+
+L'epoca migliore \`e stata in media la 13,0 per ResNet-50 e la 12,8 per ViT-B/16, quasi sempre nelle ultime epoche disponibili: dopo la prima epoca la validation loss \`e gi\`a vicina al suo minimo (Fig.~\ref{fig:loss_folds}) e le epoche successive producono solo miglioramenti fini.

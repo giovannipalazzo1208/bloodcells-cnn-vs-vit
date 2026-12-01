@@ -1,0 +1,24 @@
+\begin{table}[!t]
+\centering
+\caption{Componenti del ViT addestrato da zero ($P=16$, $D=192$, $L=8$ strati, $h=6$ teste, $D_{\mathrm{mlp}}=768$). Il costo complessivo \`e di circa \num{0.85} GMAC per immagine.}
+\label{tab:vit_layers}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llr}
+\toprule
+Componente & Uscita & Parametri \\
+\midrule
+Patch embedding (Conv $16{\times}16$, stride 16) & $14{\times}14{\times}192 \rightarrow 196{\times}192$ & \num{147648} \\
+Token \texttt{[CLS]} & $1{\times}192$ & \num{192} \\
+Positional embedding (appreso) & $197{\times}192$ & \num{37824} \\
+Encoder Transformer, 1 strato & $197{\times}192$ & \num{444864} \\
+\quad di cui MHSA ($h=6$, $d_h=32$) & & \num{148224} \\
+\quad di cui MLP ($192\rightarrow768\rightarrow192$, GELU) & & \num{295872} \\
+\quad di cui 2 LayerNorm & & \num{768} \\
+Encoder completo ($L=8$) & $197{\times}192$ & \num{3558912} \\
+LayerNorm finale & $197{\times}192$ & \num{384} \\
+Testa lineare sul token \texttt{[CLS]} & $8$ & \num{1544} \\
+\midrule
+\textbf{Totale} & & \textbf{\num{3746504}} \\
+\bottomrule
+\end{tabular}}
+\end{table}

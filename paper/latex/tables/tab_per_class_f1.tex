@@ -1,0 +1,21 @@
+\begin{table*}[!t]
+\centering
+\caption{F1-score per classe sul test segregato (media $\pm$ deviazione standard sui 4 fold, in percentuale). \emph{Supporto} = numero di immagini di test della classe.}
+\label{tab:per_class_f1}
+\begin{tabular}{lrcccc}
+\toprule
+Classe & Supporto & CNN (da zero) & ViT (da zero) & ResNet-50 (TL) & ViT-B/16 (TL) \\
+\midrule
+Basofili & 242 & \pmstd{98.71}{0.42} & \pmstd{93.52}{1.09} & \pmstd{99.03}{0.35} & \bfseries \pmstd{99.74}{0.10} \\
+Eosinofili & 622 & \pmstd{99.90}{0.04} & \pmstd{99.64}{0.05} & \bfseries \pmstd{99.98}{0.04} & \pmstd{99.96}{0.05} \\
+Eritroblasti & 310 & \pmstd{98.66}{0.49} & \pmstd{95.89}{0.96} & \bfseries \pmstd{99.40}{0.24} & \pmstd{99.28}{0.09} \\
+Granulociti immaturi & 578 & \pmstd{96.57}{0.32} & \pmstd{89.55}{0.71} & \pmstd{97.18}{0.51} & \bfseries \pmstd{97.68}{0.40} \\
+Linfociti & 243 & \pmstd{98.13}{0.29} & \pmstd{95.12}{1.27} & \pmstd{99.43}{0.10} & \bfseries \pmstd{99.48}{0.12} \\
+Monociti & 284 & \pmstd{97.45}{0.81} & \pmstd{90.93}{0.58} & \pmstd{99.12}{0.43} & \bfseries \pmstd{99.16}{0.17} \\
+Neutrofili & 666 & \pmstd{97.88}{0.38} & \pmstd{95.43}{0.17} & \pmstd{98.25}{0.31} & \bfseries \pmstd{98.48}{0.21} \\
+Piastrine & 470 & \pmstd{99.55}{0.24} & \pmstd{99.01}{0.45} & \bfseries \pmstd{99.81}{0.05} & \pmstd{99.73}{0.11} \\
+\midrule
+\emph{macro avg} & 3415 & \pmstd{98.36}{0.26} & \pmstd{94.89}{0.51} & \pmstd{99.03}{0.14} & \bfseries \pmstd{99.19}{0.12} \\
+\bottomrule
+\end{tabular}
+\end{table*}

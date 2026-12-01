@@ -1,0 +1,13 @@
+\section{Conclusioni}
+\label{sec:conclusioni}
+Abbiamo confrontato quattro modelli di deep learning per la classificazione di otto classi di cellule normali del sangue periferico sul dataset PBC, usando un protocollo comune: controllo qualit\`a con rimozione dei duplicati, preprocessing specifico per strisci colorati (crop centrato, normalizzazione del colore di Reinhard, CLAHE), gestione dello sbilanciamento, test set segregato e cross-validation stratificata.
+
+I modelli con transfer learning ottengono le prestazioni migliori, con ViT-B/16 (accuratezza \AccViTB\%, F1 macro \FoneViTB\%; \EnsAccViTB\% con l'ensemble dei fold) e ResNet-50 (\AccRN\%) sostanzialmente equivalenti entro la variabilit\`a tra fold. Tra i modelli addestrati da zero, la CNN raggiunge \AccCNN\% con soli 3,4 milioni di parametri, mentre il ViT di dimensione comparabile si ferma a \AccViTs\%. In sintesi:
+\begin{itemize}
+  \item senza pre-addestramento, il bias induttivo delle convoluzioni \`e decisivo con un dataset dell'ordine di \num{10000} immagini di training;
+  \item il pre-addestramento su ImageNet \`e indispensabile per i Vision Transformer, mentre per le CNN porta un guadagno contenuto;
+  \item una CNN compatta addestrata da zero rappresenta un compromesso molto favorevole tra accuratezza e costo computazionale;
+  \item gli errori residui si concentrano tra granulociti immaturi e neutrofili, classi contigue nella maturazione granulocitaria, dove anche la classificazione degli esperti \`e meno netta.
+\end{itemize}
+
+Gli sviluppi futuri riguardano: la validazione esterna su immagini di altri centri, analizzatori e protocolli di colorazione; l'estensione a cellule patologiche, come blasti e linfociti reattivi; uno studio di ablazione sul preprocessing e un'ottimizzazione sistematica degli iperparametri; l'uso di test statistici appaiati tra i modelli migliori; infine, l'analisi dell'interpretabilit\`a delle decisioni, per verificare che i modelli si basino su caratteri morfologici clinicamente significativi.

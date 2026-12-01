@@ -1,0 +1,118 @@
+\section{Materiali e metodi}
+\label{sec:metodi}
+
+\subsection{Dataset}
+\label{sec:dataset}
+Utilizziamo il dataset PBC (\emph{Peripheral Blood Cells}) di Acevedo \emph{et al.}~\cite{acevedo2020dataset,acevedo2020mendeley}, che contiene \num{17092} immagini di singole cellule normali acquisite con l'analizzatore CellaVision DM96 presso il Core Laboratory dell'Hospital Clinic di Barcellona, da soggetti senza infezioni, malattie ematologiche od oncologiche e senza trattamenti farmacologici. Le immagini sono in formato JPG, di dimensione nominale $360{\times}363$ pixel, e sono state etichettate da patologi clinici esperti in otto gruppi: neutrofili, eosinofili, basofili, linfociti, monociti, granulociti immaturi (promielociti, mielociti e metamielociti), eritroblasti e piastrine. Si tratta dello stesso materiale da cui deriva BloodMNIST~\cite{yang2023medmnist}; qui per\`o lavoriamo sulle immagini originali, non sulle versioni sottocampionate.
+
+\paragraph*{Controllo qualit\`a} Prima di qualsiasi suddivisione, ogni immagine \`e stata decodificata per verificarne l'integrit\`a (nessuna immagine corrotta) e per ciascuna \`e stato calcolato l'hash MD5 dei pixel decodificati. Sono stati individuati 16 duplicati esatti con la stessa etichetta, di cui \`e stata mantenuta una sola copia, e 2 immagini duplicate con etichette diverse, eliminate perch\'e ambigue. Rimuovere i duplicati \emph{prima} dello split evita che la stessa immagine compaia sia in training sia in test, una forma di data leakage che gonfierebbe le metriche. Il dataset finale contiene \num{17074} immagini (Tabella~\ref{tab:dataset}). Le dimensioni sono quasi tutte $360{\times}363$ (\num{16621} immagini), con piccole varianti ($366{\times}369$: 250; $360{\times}360$: 198; altre: 3), uniformate dal preprocessing. Le classi sono moderatamente sbilanciate: il rapporto tra la classe pi\`u numerosa (neutrofili, \num{3328}) e la meno numerosa (basofili, \num{1212}) \`e pari a 2,75 (Fig.~\ref{fig:distribuzione}).
+
+\input{tables/tab_dataset}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_class_distribution.pdf}
+\caption{Distribuzione delle classi dopo il controllo qualit\`a, suddivisa tra pool di cross-validation e test segregato.}
+\label{fig:distribuzione}
+\end{figure}
+
+\subsection{Protocollo sperimentale}
+\label{sec:protocollo}
+Il protocollo, riassunto in Fig.~\ref{fig:pipeline}, \`e identico per tutti e quattro i modelli.
+\begin{enumerate}
+  \item \emph{Test set segregato.} Uno split stratificato (seed 42) separa il 20\% delle immagini (\num{3415}) come test set. Il test non \`e mai usato per l'addestramento, per l'early stopping o per la scelta di iperparametri.
+  \item \emph{Cross-validation.} Il restante 80\% (\num{13659} immagini) \`e diviso con una \emph{stratified K-fold} a $K=4$ fold. Per ogni fold il modello \`e addestrato su tre fold (circa \num{10244} immagini) e il quarto (circa \num{3415}) \`e usato come validation per l'early stopping. I fold sono gli stessi per tutti i modelli, quindi il confronto \`e appaiato.
+  \item \emph{Valutazione.} Con i pesi migliori di ciascun fold si calcolano le metriche sulla validation (stima di cross-validation) e sul test segregato. Riportiamo media e deviazione standard campionaria sui 4 fold. Come stima finale, combiniamo inoltre i 4 modelli in un \emph{ensemble} che media le probabilit\`a in uscita dal softmax.
+\end{enumerate}
+
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=11mm, inner sep=3pt, fill=#1},
+  box/.default=white,
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+\node[box=gray!10] (raw) {Dataset PBC\\\num{17092} JPG\\$360{\times}363$};
+\node[box=gray!10, right=of raw] (qc) {Controllo qualit\`a\\corrotte, duplicati\\$\rightarrow$ \num{17074}};
+\node[box=orange!15, right=of qc] (split) {Split stratificato\\80\% pool CV\\20\% test};
+\node[box=blue!8, right=of split] (pre) {Preprocessing\\crop + resize 224\\Reinhard + CLAHE};
+\node[box=blue!8, right=of pre] (cv) {4-fold CV stratificata\\training + early stopping\\(per ciascun modello)};
+\node[box=green!12, right=of cv] (ev) {Valutazione\\val CV, test per fold\\ensemble sul test};
+\node[box=orange!15, below=7mm of split] (test) {Test segregato\\\num{3415} immagini};
+\draw[arr] (raw) -- (qc); \draw[arr] (qc) -- (split); \draw[arr] (split) -- (pre);
+\draw[arr] (pre) -- (cv); \draw[arr] (cv) -- (ev);
+\draw[arr] (split) -- (test);
+\draw[arr, dashed] (test.east) -| (ev.south);
+\node[font=\footnotesize, align=center, below=1mm of cv] {CNN, ViT (da zero)\\ResNet-50, ViT-B/16 (TL)};
+\end{tikzpicture}}
+\caption{Pipeline sperimentale. Il test segregato \`e usato solo nella valutazione finale; le statistiche per il preprocessing (colore target di Reinhard) sono calcolate esclusivamente sul pool di cross-validation.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Preprocessing}
+\label{sec:preprocessing}
+Il preprocessing \`e applicato una sola volta a tutte le immagini e il risultato \`e salvato in cache; l'augmentation \`e invece applicata online durante il training.
+
+\paragraph*{Crop e ridimensionamento} Le immagini sono rese quadrate con un crop centrato ($360{\times}360$), sfruttando il fatto che l'analizzatore centra la cellula d'interesse: in questo modo il ridimensionamento non introduce distorsioni geometriche. Le immagini sono poi portate a $224{\times}224$ con interpolazione ad area (\texttt{INTER\_AREA} di OpenCV), adatta al sottocampionamento perch\'e riduce l'aliasing. La risoluzione $224{\times}224$ coincide con quella di pre-addestramento di ResNet-50 e ViT-B/16 ed \`e vincolante per quest'ultimo, i cui positional embedding sono definiti su una griglia di $14{\times}14$ patch.
+
+\paragraph*{Normalizzazione del colore} La colorazione May-Gr\"unwald-Giemsa e le condizioni di acquisizione introducono variazioni di tinta e luminosit\`a tra vetrini che non hanno significato diagnostico. Per ridurle applichiamo il metodo di Reinhard~\cite{reinhard2001color}: ogni immagine \`e convertita nello spazio CIELAB, dove i canali sono approssimativamente decorrelati, e per ciascun canale $k \in \{L,a,b\}$ media $\mu_k$ e deviazione standard $\sigma_k$ dell'immagine sono portate ai valori di riferimento $\mu_k^{t}$ e $\sigma_k^{t}$:
+\begin{equation}
+  x'_k = \frac{x_k - \mu_k}{\sigma_k}\,\sigma_k^{t} + \mu_k^{t}.
+  \label{eq:reinhard}
+\end{equation}
+Il riferimento \`e la media delle statistiche per immagine calcolata \emph{solo sul pool di cross-validation} (in scala OpenCV a 8 bit: $\mu^{t} = (203{,}2;\,138{,}8;\,135{,}3)$, $\sigma^{t} = (39{,}2;\,9{,}0;\,13{,}8)$), cos\`i che il test non influenzi alcuna scelta. Su un campione di 300 immagini, la deviazione standard tra immagini del colore medio RGB scende da $(8{,}28;\,9{,}16;\,5{,}02)$ a $(6{,}07;\,5{,}30;\,5{,}24)$.
+
+\paragraph*{Miglioramento del contrasto} Applichiamo poi CLAHE (\emph{Contrast Limited Adaptive Histogram Equalization})~\cite{pizer1987ahe,zuiderveld1994clahe} al solo canale di luminanza $L$, con griglia di $8{\times}8$ regioni e limite di clip pari a 2. L'equalizzazione locale mette in risalto la cromatina nucleare e le granulazioni citoplasmatiche, mentre il limite di clip evita di amplificare il rumore nelle zone uniformi; operare solo su $L$ lascia invariati i colori appena normalizzati. L'effetto delle due trasformazioni \`e mostrato in Fig.~\ref{fig:preprocessing}.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_preprocessing.png}
+\caption{Effetto del preprocessing su una cellula per classe. Dall'alto: immagine originale, crop centrato e ridimensionamento a $224{\times}224$, normalizzazione di Reinhard seguita da CLAHE.}
+\label{fig:preprocessing}
+\end{figure*}
+
+\paragraph*{Data augmentation} Le cellule non hanno un orientamento privilegiato, per cui le trasformazioni geometriche preservano l'etichetta. Durante il training, ogni batch subisce, direttamente su GPU: flip orizzontale e verticale (probabilit\`a 0,5), rotazioni casuali di multipli di $90^\circ$, una trasformazione affine con rotazione in $[-15^\circ, 15^\circ]$, scala in $[0{,}9;\,1{,}1]$ e traslazione fino al 5\% del lato, e variazioni di luminosit\`a, contrasto e saturazione di $\pm10\%$. Gli angoli scoperti dalla trasformazione affine sono riempiti con il colore di sfondo, stimato come mediana dei pixel di bordo (RGB $\approx(243, 218, 196)$), per non introdurre bordi neri artificiali.
+\iffigextra
+Un esempio \`e riportato in Fig.~\ref{fig:augmentation}.
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_augmentation.png}
+\caption{Esempi di augmentation applicata a immagini di training (basofili).}
+\label{fig:augmentation}
+\end{figure*}
+\fi
+
+\paragraph*{Standardizzazione} Per i modelli pre-addestrati gli ingressi sono standardizzati con media e deviazione standard di ImageNet, coerentemente con il pre-addestramento. Per i modelli da zero si usano le statistiche per canale calcolate sul training set di ciascun fold.
+
+\subsection{Gestione dello sbilanciamento}
+\label{sec:sbilanciamento}
+Lo sbilanciamento \`e affrontato a pi\`u livelli. Gli split sono stratificati, quindi ogni fold e il test mantengono le proporzioni del dataset. La funzione di costo \`e una cross-entropy pesata per classe con \emph{label smoothing}~\cite{szegedy2016rethinking}:
+\begin{equation}
+  \ell(x, y) = -(1-\varepsilon)\, w_{y} \log p_{y} \;-\; \frac{\varepsilon}{K}\sum_{c=1}^{K} w_c \log p_c ,
+  \label{eq:loss}
+\end{equation}
+dove $K=8$, $\varepsilon=0{,}1$, $p_c$ \`e la probabilit\`a predetta per la classe $c$ e il peso di ciascuna classe \`e inversamente proporzionale alla sua frequenza nel training del fold, $w_c = N / (K\,n_c)$; la loss del batch \`e la somma dei termini $\ell$ normalizzata per la somma dei pesi $w_{y}$ delle etichette vere. Il label smoothing scoraggia predizioni eccessivamente sicure, utile in presenza di classi morfologicamente contigue. Infine, la selezione del modello (early stopping) e il confronto finale si basano su metriche bilanciate come la F1 macro, che pesa allo stesso modo tutte le classi.
+
+\subsection{Addestramento}
+\label{sec:training}
+Tutti i modelli sono ottimizzati con AdamW~\cite{loshchilov2019adamw}, con un warmup lineare del learning rate seguito da un decadimento a coseno, aggiornato a ogni iterazione:
+\begin{equation}
+  \eta(s) =
+  \begin{cases}
+    \eta_{\max}\, \dfrac{s+1}{S_w}, & s < S_w,\\[2mm]
+    \dfrac{\eta_{\max}}{2}\left[1+\cos\!\left(\pi\,\dfrac{s-S_w}{S-S_w}\right)\right], & s \ge S_w,
+  \end{cases}
+  \label{eq:lr}
+\end{equation}
+dove $s$ \`e l'iterazione corrente, $S_w$ il numero di iterazioni di warmup e $S$ il totale corrispondente al numero massimo di epoche. L'addestramento usa la mixed precision in fp16 e il clipping del gradiente a norma 1. Dopo ogni epoca si calcola la F1 macro sulla validation del fold: se migliora di almeno $10^{-4}$ i pesi vengono salvati, altrimenti si incrementa un contatore; quando il contatore raggiunge la \emph{patience} il training si interrompe e vengono ripristinati i pesi migliori. Gli iperparametri sono riportati in Tabella~\ref{tab:hyperparams}. Gli esperimenti sono stati eseguiti in PyTorch su una GPU NVIDIA Tesla T4 (16~GB); le metriche sono calcolate con scikit-learn.
+
+\input{tables/tab_hyperparams}
+
+\subsection{Metriche di valutazione}
+\label{sec:metriche}
+Per ogni classe $c$, considerata contro tutte le altre, indichiamo con $TP_c$, $FP_c$ e $FN_c$ veri positivi, falsi positivi e falsi negativi. Si definiscono
+\begin{equation}
+  P_c = \frac{TP_c}{TP_c+FP_c},\quad R_c = \frac{TP_c}{TP_c+FN_c},\quad F1_c = \frac{2\,P_c R_c}{P_c+R_c}.
+\end{equation}
+L'\emph{accuracy} \`e la frazione di immagini classificate correttamente. La media \emph{macro} \`e la media semplice delle metriche delle $K$ classi, $M_{\mathrm{macro}} = \frac{1}{K}\sum_c M_c$, e pesa allo stesso modo classi rare e frequenti; la media \emph{weighted} pesa ciascuna classe con il proprio supporto $n_c$, $M_{\mathrm{weighted}} = \sum_c \frac{n_c}{N} M_c$. Completano l'analisi le matrici di confusione $8{\times}8$, in cui l'elemento $(i,j)$ conta le immagini della classe reale $i$ predette come classe $j$.

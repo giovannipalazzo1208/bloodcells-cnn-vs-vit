@@ -1,0 +1,16 @@
+\begin{table}[!t]
+\centering
+\caption{Risultati in cross-validation (4 fold): ogni modello \`e valutato sulla propria porzione di validation; media $\pm$ deviazione standard sui fold, in percentuale.}
+\label{tab:results_cv}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Modello & Accuracy & Prec.$_\mathrm{macro}$ & Rec.$_\mathrm{macro}$ & F1$_\mathrm{macro}$ & F1$_\mathrm{weighted}$ \\
+\midrule
+CNN (da zero) & \pmstd{98.46}{0.30} & \pmstd{98.42}{0.33} & \pmstd{98.49}{0.44} & \pmstd{98.44}{0.38} & \pmstd{98.47}{0.29} \\
+ViT (da zero) & \pmstd{95.05}{0.38} & \pmstd{94.39}{0.50} & \pmstd{95.23}{0.63} & \pmstd{94.75}{0.48} & \pmstd{95.07}{0.36} \\
+ResNet-50 (TL) & \bfseries \pmstd{99.09}{0.09} & \bfseries \pmstd{99.12}{0.08} & \bfseries \pmstd{99.26}{0.11} & \bfseries \pmstd{99.19}{0.10} & \bfseries \pmstd{99.09}{0.09} \\
+ViT-B/16 (TL) & \pmstd{98.95}{0.12} & \pmstd{99.05}{0.08} & \pmstd{99.04}{0.13} & \pmstd{99.04}{0.10} & \pmstd{98.95}{0.12} \\
+\bottomrule
+\end{tabular}}
+\end{table}
